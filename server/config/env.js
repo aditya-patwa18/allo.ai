@@ -43,6 +43,7 @@ const config = {
   clientUrl,
   mongoUri,
   jwtSecret,
+  cronSecret: process.env.CRON_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   enableSimulationMode:
     nodeEnv === 'production' ? false : process.env.ENABLE_SIMULATION_MODE !== 'false',

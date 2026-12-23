@@ -2,7 +2,9 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../app');
 const config = require('../config/env');
+const db = require('../config/db');
 const User = require('../models/User');
+const opsScheduler = require('../schedulers/opsScheduler');
 const { seedDatabase, seedIfEmpty } = require('../scripts/seed');
 
 async function startApp() {
@@ -86,6 +88,52 @@ describe('production deployment safety', () => {
     } finally {
       config.nodeEnv = previousNodeEnv;
       User.findOne = previousFindOne;
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('protects the scheduled maintenance endpoint with the configured secret', async () => {
+    const previousCronSecret = config.cronSecret;
+    const previousRunAllNow = opsScheduler.runAllNow;
+    const { server, baseUrl } = await startApp();
+    config.cronSecret = 'test-cron-secret';
+    opsScheduler.runAllNow = async (trigger) => ({ trigger });
+
+    try {
+      const unauthorized = await fetch(`${baseUrl}/api/cron/maintenance`);
+      assert.equal(unauthorized.status, 401);
+
+      const authorized = await fetch(`${baseUrl}/api/cron/maintenance`, {
+        headers: { Authorization: 'Bearer test-cron-secret' },
+      });
+      assert.equal(authorized.status, 200);
+      assert.deepEqual(await authorized.json(), {
+        ok: true,
+        summary: { trigger: 'cron' },
+      });
+    } finally {
+      config.cronSecret = previousCronSecret;
+      opsScheduler.runAllNow = previousRunAllNow;
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('serves API routes through the serverless handler after connecting to the database', async () => {
+    const previousConnectDB = db.connectDB;
+    db.connectDB = async () => {};
+    const handlerPath = require.resolve('../api/[...route].js');
+    delete require.cache[handlerPath];
+    const handler = require(handlerPath);
+    const server = require('node:http').createServer(handler);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).ok, true);
+    } finally {
+      db.connectDB = previousConnectDB;
+      delete require.cache[handlerPath];
       await new Promise((resolve) => server.close(resolve));
     }
   });

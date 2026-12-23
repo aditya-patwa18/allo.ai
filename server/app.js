@@ -11,6 +11,7 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const alertEscalationRoutes = require('./routes/alertEscalationRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const agentRoutes = require('./routes/agentRoutes');
+const cronRoutes = require('./routes/cronRoutes');
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/cron', cronRoutes);
 app.use('/api', alertEscalationRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/agent', agentRoutes);
