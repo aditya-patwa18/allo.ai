@@ -36,7 +36,7 @@ Production-grade MERN operations management platform for Allo Innoware with an a
 
 ## Production Deployment (Vercel + MongoDB Atlas)
 
-Vercel hosts the frontend and the API as separate projects. API requests run as serverless functions, and Vercel invokes scheduled task maintenance every 15 minutes on its Hobby plan. This is less frequent than the local server's two-minute scheduler. Never commit `.env` or share its contents.
+Vercel hosts the frontend and the API as separate projects. API requests run as serverless functions. On the Hobby plan, Vercel invokes scheduled task maintenance once per day at 09:00 India time, so overdue checks and automatic reminders can be delayed compared with the local server's two-minute scheduler. Never commit `.env` or share its contents.
 
 1. In Vercel, deploy the `client` directory as the frontend and the `server` directory as a second project for the API. The frontend's `client/vercel.json` provides SPA rewrites; the API's `server/vercel.json` configures the maintenance schedule.
 2. In MongoDB Atlas, create a dedicated production database and database user. Set `MONGODB_URI` in the API project's Vercel environment variables. Do not paste the connection string into source control or chat.
