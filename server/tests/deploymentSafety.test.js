@@ -44,6 +44,17 @@ describe('production deployment safety', () => {
     }
   });
 
+  it('uses the Atlas authentication database for SRV URIs unless explicitly set', () => {
+    assert.deepEqual(db.getConnectionOptions('mongodb+srv://user:pass@cluster.example.net/allo_ai_ops'), {
+      authSource: 'admin',
+    });
+    assert.deepEqual(
+      db.getConnectionOptions('mongodb+srv://user:pass@cluster.example.net/allo_ai_ops?authSource=custom'),
+      {}
+    );
+    assert.deepEqual(db.getConnectionOptions('mongodb://127.0.0.1:27017/allo_ai_ops'), {});
+  });
+
   it('does not disclose demo accounts in production', async () => {
     const previousNodeEnv = config.nodeEnv;
     const previousFind = User.find;
