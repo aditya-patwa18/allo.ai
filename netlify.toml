@@ -1,0 +1,21 @@
+[build]
+  command = "npm install --prefix client && npm install --prefix server && npm run build --prefix client"
+  publish = "client/dist"
+  functions = "server/netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+  VITE_API_URL = "/api"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/api/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[functions."maintenance"]
+  schedule = "30 3 * * *"

@@ -175,4 +175,35 @@ describe('production deployment safety', () => {
       await new Promise((resolve) => server.close(resolve));
     }
   });
+
+  it('routes Netlify API function requests through Express', async () => {
+    const previousConnectDB = db.connectDB;
+    db.connectDB = async () => {};
+    const { handler } = require('../netlify/functions/api');
+
+    try {
+      const response = await handler(
+        {
+          path: '/.netlify/functions/api/api/health',
+          httpMethod: 'GET',
+          headers: { host: 'allo-ai.netlify.app' },
+          queryStringParameters: null,
+          multiValueQueryStringParameters: null,
+          body: null,
+          isBase64Encoded: false,
+          requestContext: {
+            httpMethod: 'GET',
+            path: '/.netlify/functions/api/api/health',
+            identity: { sourceIp: '127.0.0.1' },
+          },
+        },
+        {}
+      );
+
+      assert.equal(response.statusCode, 200);
+      assert.equal(JSON.parse(response.body).ok, true);
+    } finally {
+      db.connectDB = previousConnectDB;
+    }
+  });
 });
