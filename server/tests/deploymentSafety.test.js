@@ -137,4 +137,31 @@ describe('production deployment safety', () => {
       await new Promise((resolve) => server.close(resolve));
     }
   });
+
+  it('redacts database credentials from serverless initialization logs', async () => {
+    const previousConnectDB = db.connectDB;
+    const previousConsoleError = console.error;
+    const logs = [];
+    db.connectDB = async () => {
+      throw new Error('Failed to connect to mongodb+srv://dbuser:private-value@cluster.example.net');
+    };
+    console.error = (...args) => logs.push(args.join(' '));
+    const handlerPath = require.resolve('../api/[...route].js');
+    delete require.cache[handlerPath];
+    const handler = require(handlerPath);
+    const server = require('node:http').createServer(handler);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
+      assert.equal(response.status, 503);
+      assert.match(logs.join('\n'), /mongodb\+srv:\/\/\[redacted\]/);
+      assert.doesNotMatch(logs.join('\n'), /private-value/);
+    } finally {
+      db.connectDB = previousConnectDB;
+      console.error = previousConsoleError;
+      delete require.cache[handlerPath];
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
 });
